@@ -51,16 +51,16 @@ export default function ChatWindow({ onSend, loading }) {
   }
 
   return (
-    <div className="bg-card border border-white/10 rounded-2xl shadow-soft overflow-hidden flex flex-col h-[70vh]">
-      <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+    <div className="bg-surface border border-divider rounded-md shadow-tactical overflow-hidden flex flex-col h-[70vh]">
+      <div className="px-4 py-3 border-b border-divider bg-elevated/60 flex items-center justify-between">
         <div>
-          <div className="font-semibold text-slate-100">ForensiAI Assistant</div>
-          <div className="text-xs text-slate-500">Incident triage and investigation support</div>
+          <div className="font-semibold text-text-primary">ForensiAI Assistant</div>
+          <div className="text-xs text-text-secondary">Incident triage and investigation support</div>
         </div>
         {loading ? (
-          <div className="text-xs text-slate-400">Analyzing…</div>
+          <div className="text-xs text-primary font-mono">Analyzing…</div>
         ) : (
-          <div className="text-xs text-slate-500">Ready</div>
+          <div className="text-xs text-text-muted font-mono">Ready</div>
         )}
       </div>
 
@@ -71,22 +71,22 @@ export default function ChatWindow({ onSend, loading }) {
         {loading ? <MessageBubble role="ai" content="Thinking…" /> : null}
       </div>
 
-      <form onSubmit={onSubmit} className="p-3 border-t border-white/10">
-        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-background/40 px-3 py-2">
+      <form onSubmit={onSubmit} className="p-3 border-t border-divider bg-secondary">
+        <div className="flex items-center gap-2 rounded-DEFAULT border border-divider bg-surface px-3 py-2 focus-within:border-primary transition-colors">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about an incident, IP, or suspicious event..."
-            className="w-full bg-transparent outline-none text-sm placeholder:text-slate-500"
+            className="w-full bg-transparent outline-none text-sm text-text-primary placeholder:text-text-muted"
           />
           <button
             type="submit"
             disabled={!canSend}
             className={[
-              "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition",
+              "inline-flex items-center gap-2 rounded-DEFAULT px-3 py-2 text-sm font-semibold transition",
               canSend
-                ? "bg-primary text-white hover:bg-primary/90"
-                : "bg-white/10 text-slate-400 cursor-not-allowed"
+                ? "bg-primary text-white hover:bg-primary-hover"
+                : "bg-elevated text-text-muted cursor-not-allowed"
             ].join(" ")}
           >
             <FiSend />

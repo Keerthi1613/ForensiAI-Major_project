@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { getIncidents, getIncidentExplanation } from "../services/api.js";
-import { FiFilter, FiSearch, FiTarget, FiAlertCircle, FiX, FiActivity, FiShield, FiCpu, FiInfo } from "react-icons/fi";
+import ScopeFilter from "../components/ScopeFilter.jsx";
+import { FiFilter, FiSearch, FiTarget, FiAlertCircle, FiX, FiActivity, FiShield, FiCpu, FiInfo, FiClock, FiDatabase } from "react-icons/fi";
+import { formatDateOnly, formatTimeOnly, formatTimestamp } from "../utils/formatUtils.js";
 
 export default function IncidentsPage() {
   const [incidents, setIncidents] = useState([]);
+  const [scope, setScope] = useState("detected");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedIncident, setSelectedIncident] = useState(null);
@@ -11,8 +14,8 @@ export default function IncidentsPage() {
   const [loadingExplanation, setLoadingExplanation] = useState(false);
 
   useEffect(() => {
-    fetchIncidents();
-  }, []);
+    fetchIncidents(scope);
+  }, [scope]);
 
   useEffect(() => {
     if (selectedIncident) {
@@ -31,12 +34,14 @@ export default function IncidentsPage() {
     }
   }, [selectedIncident]);
 
-  const fetchIncidents = async () => {
+  const fetchIncidents = async (targetScope = scope) => {
+    setLoading(true);
     try {
-      const data = await getIncidents();
-      setIncidents(data || []);
+      const data = await getIncidents({ limit: 1000, scope: targetScope, includeBenign: false });
+      setIncidents(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
+      setIncidents([]);
     } finally {
       setLoading(false);
     }
@@ -73,15 +78,20 @@ export default function IncidentsPage() {
     const model = raw.mlModel || (explanation && explanation.model) || 'Combined XGBoost + Isolation Forest';
 
     const rawAttackType = raw.mlAttackType || (explanation && explanation.attack_type);
+    // Extract raw dataset ground truth label if present
+    const sourceLabel = raw.Label ?? raw.label ?? raw.LABEL ?? raw.category ?? raw.Category ?? raw.threat_category ?? raw.threatCategory ?? raw.attack ?? raw.class ?? raw.target ?? null;
+
     let attackType = null;
     if (predLabel === 'ATTACK') {
       if (rawAttackType && rawAttackType !== 'BENIGN') {
         attackType = rawAttackType;
-      } else if (inc.category && inc.category !== 'General Traffic' && inc.category !== 'Anomaly Traffic' && inc.category !== 'Unclassified') {
-        attackType = inc.category;
+      } else if (raw.mlPrediction === 'ATTACK') {
+        attackType = inc.category && inc.category !== 'General Traffic' ? inc.category : 'Unknown Attack';
       } else {
         attackType = 'Unknown Attack';
       }
+    } else {
+      attackType = 'BENIGN';
     }
 
     const dstPort = inc.destinationPort || (explanation && explanation.destinationPort) || raw.destinationPort || raw.dstPort || raw['Dst Port'] || raw['dst_port'] || raw['Destination Port'] || raw.port || raw.Port || null;
@@ -90,30 +100,30 @@ export default function IncidentsPage() {
     else if (protocol === "17" || protocol === 17) protocol = "UDP (17)";
     else if (protocol === "1" || protocol === 1) protocol = "ICMP (1)";
 
-    return { raw, predLabel, prob, anomaly, anomalyScore, model, dstPort, protocol, attackType };
+    return { raw, predLabel, prob, anomaly, anomalyScore, model, dstPort, protocol, attackType, sourceLabel };
   };
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl">Threat Events</h1>
-          <p className="text-[0.7rem] text-text-secondary mt-1 font-mono uppercase tracking-widest">Forensic Signal Audit Log</p>
+          <p className="text-[0.7rem] text-text-secondary mt-1 font-mono uppercase tracking-widest">
+            Verified Pipeline Threat Detections &bull; Benign Records Excluded
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative group min-w-[280px]">
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeFilter value={scope} onChange={setScope} />
+          <div className="relative group min-w-[240px]">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-primary transition-colors" size={14} />
             <input 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter by IP, User, Action..."
+              placeholder="Filter by IP, User, Source, Category..."
               className="input-soc w-full pl-9 py-1.5 text-xs"
             />
           </div>
-          <button className="p-2 border border-divider rounded-sm text-text-muted hover:text-text-primary transition-all">
-            <FiFilter size={16} />
-          </button>
         </div>
       </div>
 
@@ -127,14 +137,15 @@ export default function IncidentsPage() {
                 <th>User Context</th>
                 <th>Target Resource</th>
                 <th>Threat Vector</th>
+                <th>Source / Origin</th>
                 <th>Risk Level</th>
-                <th className="text-right">Timestamp</th>
+                <th className="text-right">Event Time</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="px-8 py-20 text-center">
+                  <td colSpan="8" className="px-8 py-20 text-center">
                     <div className="flex flex-col items-center gap-3">
                       <div className="h-5 w-5 border border-divider border-t-primary rounded-full animate-spin" />
                       <span className="font-mono text-[0.65rem] text-text-muted uppercase tracking-widest">Reading forensic buffer...</span>
@@ -143,8 +154,15 @@ export default function IncidentsPage() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-8 py-20 text-center text-text-muted font-mono text-[0.65rem] uppercase tracking-widest">
-                    No matching events detected in buffer
+                  <td colSpan="8" className="px-8 py-16 text-center space-y-2">
+                    <div className="text-text-primary font-mono text-xs font-bold uppercase tracking-wider">
+                      {scope === "detected" ? "Zero New Threat Events Detected" : "No Threat Events Found"}
+                    </div>
+                    <p className="text-text-secondary font-mono text-[0.68rem] max-w-lg mx-auto">
+                      {scope === "detected"
+                        ? "Only records classified as threats by the ML detection pipeline appear here. Upload a dataset containing threats on Data Ingestion, or switch to Historical to view prior records."
+                        : "No records matching your current filter were classified as threats."}
+                    </p>
                   </td>
                 </tr>
               ) : (
@@ -170,15 +188,28 @@ export default function IncidentsPage() {
                       <div className="text-[0.65rem] text-text-muted uppercase tracking-tight">{inc.category}</div>
                     </td>
                     <td>
+                      <span className={inc.recordOrigin === "historical" ? "badge-neutral" : "badge-info"}>
+                        {inc.recordOrigin === "historical" ? "Historical" : "New"}
+                      </span>
+                      <div className="text-[0.6rem] text-text-muted font-mono mt-1 truncate max-w-[140px]" title={inc.sourceId || ""}>
+                        {inc.sourceId || "historical_archive"}
+                      </div>
+                    </td>
+                    <td>
                       <span className={inc.riskLevel === 'High' ? 'badge-danger' : inc.riskLevel === 'Medium' ? 'badge-warning' : 'badge-success'}>
                         {inc.riskLevel}
                       </span>
                     </td>
                     <td className="text-right">
-                      <div className="font-mono text-[0.7rem] text-text-primary">{new Date(inc.timestamp).toLocaleDateString()}</div>
+                      <div className="font-mono text-[0.7rem] text-text-primary">{formatDateOnly(inc.timestamp)}</div>
                       <div className="font-mono text-[0.6rem] text-text-muted mt-0.5 uppercase">
-                        {new Date(inc.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        {formatTimeOnly(inc.timestamp, "-", { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                       </div>
+                      {inc.detectedAt && (
+                        <div className="font-mono text-[0.58rem] text-primary mt-0.5">
+                          Det: {formatDateOnly(inc.detectedAt)}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -194,14 +225,19 @@ export default function IncidentsPage() {
         const topFeatures = explanation?.top_features || [];
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs animate-fade-in overflow-y-auto">
             <div className="soc-card max-w-2xl w-full p-6 space-y-6 border border-divider shadow-2xl relative my-8">
               <div className="flex justify-between items-start border-b border-divider pb-4">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-mono text-primary uppercase tracking-widest">
                     <FiCpu /> ML Signal Forensic Inspection
                   </div>
-                  <h3 className="text-lg font-bold text-text-primary mt-1">Incident #{selectedIncident.id}</h3>
+                  <h3 className="text-lg font-bold text-text-primary mt-1 flex flex-wrap items-center gap-2">
+                    <span>Incident #{selectedIncident.id}</span>
+                    <span className="text-xs font-mono font-normal text-text-muted">
+                      ({formatTimestamp(selectedIncident.timestamp)})
+                    </span>
+                  </h3>
                 </div>
                 <button 
                   onClick={() => setSelectedIncident(null)}
@@ -247,14 +283,24 @@ export default function IncidentsPage() {
                 </div>
               </div>
 
+              {/* Ground Truth & Model Classification Comparison */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-elevated/70 rounded-sm border border-divider">
+                <div className="flex flex-col">
+                  <span className="text-[0.65rem] text-text-muted uppercase tracking-wider font-bold">Dataset Ground Truth</span>
+                  <span className="text-xs font-bold text-text-primary mt-0.5 font-mono">
+                    {meta.sourceLabel || "Not Specified in Source Telemetry"}
+                  </span>
+                </div>
+                <div className="flex flex-col sm:border-l sm:border-divider sm:pl-3">
+                  <span className="text-[0.65rem] text-text-muted uppercase tracking-wider font-bold">Model Predicted Category</span>
+                  <span className={`text-xs font-bold mt-0.5 font-mono ${meta.predLabel === 'ATTACK' ? 'text-danger' : 'text-success'}`}>
+                    {meta.attackType || 'BENIGN'}
+                  </span>
+                </div>
+              </div>
+
               {/* Network Metadata & Model Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono bg-elevated/40 p-3.5 rounded-sm border border-divider/60">
-                {meta.predLabel === 'ATTACK' && (
-                  <div className="flex justify-between items-center py-1.5 px-3 mb-1 border border-danger/40 bg-danger/10 rounded-sm col-span-1 md:col-span-2">
-                    <span className="text-danger font-bold uppercase tracking-wider text-[0.7rem]">Attack Subtype</span>
-                    <span className="text-danger font-bold text-xs">{meta.attackType || 'Unknown Attack'}</span>
-                  </div>
-                )}
                 <div className="flex justify-between py-1 border-b border-divider/40">
                   <span className="text-text-muted uppercase">Model Name</span>
                   <span className="text-primary font-bold text-right">{meta.model}</span>
@@ -278,6 +324,28 @@ export default function IncidentsPage() {
                 <div className="flex justify-between py-1">
                   <span className="text-text-muted uppercase">Protocol</span>
                   <span className="text-text-primary font-bold">{meta.protocol !== null ? meta.protocol : 'N/A'}</span>
+                </div>
+                <div className="flex justify-between py-1 border-t border-divider/40">
+                  <span className="text-text-muted uppercase">Record Origin</span>
+                  <span className={selectedIncident.recordOrigin === "historical" ? "text-text-secondary" : "text-primary font-bold"}>
+                    {selectedIncident.recordOrigin === "historical" ? "Historical Archive" : "Pipeline Detection"}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-t border-divider/40">
+                  <span className="text-text-muted uppercase">Source ID</span>
+                  <span className="text-text-primary truncate max-w-[180px]" title={selectedIncident.sourceId || ""}>
+                    {selectedIncident.sourceId || "historical_archive"}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-t border-divider/40">
+                  <span className="text-text-muted uppercase">Event Time</span>
+                  <span className="text-text-primary">{formatTimestamp(selectedIncident.timestamp)}</span>
+                </div>
+                <div className="flex justify-between py-1 border-t border-divider/40">
+                  <span className="text-text-muted uppercase">Detected At</span>
+                  <span className="text-text-primary">
+                    {selectedIncident.detectedAt ? formatTimestamp(selectedIncident.detectedAt) : "Historical"}
+                  </span>
                 </div>
               </div>
 

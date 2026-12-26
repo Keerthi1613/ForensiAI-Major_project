@@ -5,11 +5,22 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node test/datasetValidation.test.js && node test/datasetProfiling.test.js && node test/largeDatasetMemory.test.js && node test/mlPreprocessing.test.js",
+    "test": "node test/datasetValidation.test.js && node test/datasetProfiling.test.js && node test/largeDatasetMemory.test.js && node test/mlPreprocessing.test.js && node test/timestampHandling.test.js && node test/attackCategoryNormalization.test.js",
+    "test:timestamps": "node test/timestampHandling.test.js",
+    "test:categories": "node test/attackCategoryNormalization.test.js",
+    "test:chat": "node test/chatEndpoint.test.js",
+    "test:reports": "node test/reportRegistry.test.js",
     "test:module1": "node test/datasetValidation.test.js",
     "test:module2": "node test/datasetProfiling.test.js",
     "test:module3": "node test/mlPreprocessing.test.js",
-    "test:memory": "node test/largeDatasetMemory.test.js"
+    "test:memory": "node test/largeDatasetMemory.test.js",
+    "test:model": "node test/modelLoading.test.js",
+    "test:predict": "node test/modelInference.test.js",
+    "test:ml-integration": "node test/mlIntegration.test.js",
+    "test:real-data": "node test/realDataInference.test.js",
+    "test:ingestion": "node test/csvIngestionIntegration.test.js",
+    "test:dashboard": "node test/endToEndDashboardConnection.test.js",
+    "test:pages": "node test/verifyAllPagesConnection.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -20,5 +31,8 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.1.1",
     "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3"
   }
 }

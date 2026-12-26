@@ -7,14 +7,14 @@ export default function ReportCard({ report, onGenerate, onDownload, generating,
   const highlights = report?.summary?.highlights || [];
 
   return (
-    <div className="bg-card border border-white/10 rounded-2xl shadow-soft p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="bg-surface border border-divider rounded-md shadow-tactical p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-lg font-bold text-slate-100">Investigation Report</div>
-          <div className="text-sm text-slate-400 mt-1">Executive summary and recommended actions</div>
+          <div className="text-lg font-bold text-text-primary">Investigation Report</div>
+          <div className="text-sm text-text-secondary mt-1">Executive summary and recommended actions</div>
           <div className="mt-3 flex items-center gap-2 flex-wrap">
             <span className={getRiskBadgeClass(risk)}>{risk} Risk</span>
-            <span className="text-xs text-slate-500 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+            <span className="text-xs text-text-secondary rounded-full border border-divider bg-elevated px-2.5 py-1">
               {timeframe}
             </span>
           </div>
@@ -25,10 +25,10 @@ export default function ReportCard({ report, onGenerate, onDownload, generating,
             onClick={onGenerate}
             disabled={generating}
             className={[
-              "rounded-xl px-4 py-2 text-sm font-semibold transition border",
+              "rounded-DEFAULT px-4 py-2 text-sm font-semibold transition border",
               generating
-                ? "bg-white/10 text-slate-400 border-white/10 cursor-not-allowed"
-                : "bg-primary/15 text-primary border-primary/30 hover:bg-primary/20"
+                ? "bg-elevated text-text-muted border-divider cursor-not-allowed"
+                : "bg-primary text-white border-primary hover:bg-primary-hover"
             ].join(" ")}
           >
             {generating ? "Generating…" : "Generate Report"}
@@ -38,10 +38,10 @@ export default function ReportCard({ report, onGenerate, onDownload, generating,
             onClick={onDownload}
             disabled={!report || downloading}
             className={[
-              "rounded-xl px-4 py-2 text-sm font-semibold transition border",
+              "rounded-DEFAULT px-4 py-2 text-sm font-semibold transition border",
               !report || downloading
-                ? "bg-white/10 text-slate-400 border-white/10 cursor-not-allowed"
-                : "bg-white/5 text-slate-200 border-white/10 hover:bg-white/10"
+                ? "bg-elevated text-text-muted border-divider cursor-not-allowed"
+                : "bg-secondary text-text-primary border-divider hover:bg-elevated hover:border-primary/50"
             ].join(" ")}
           >
             {downloading ? "Preparing…" : "Download PDF"}
@@ -50,26 +50,26 @@ export default function ReportCard({ report, onGenerate, onDownload, generating,
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-background/30 p-4">
-          <div className="text-sm font-semibold text-slate-200">Summary Preview</div>
-          <div className="mt-2 text-sm text-slate-300 whitespace-pre-wrap">
+        <div className="rounded-md border border-divider bg-elevated/50 p-4">
+          <div className="text-sm font-semibold text-text-primary">Summary Preview</div>
+          <div className="mt-2 text-sm text-text-secondary whitespace-pre-wrap">
             {report?.summaryText || "Generate a report to see a preview here."}
           </div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-background/30 p-4">
-          <div className="text-sm font-semibold text-slate-200">Key Highlights</div>
+        <div className="rounded-md border border-divider bg-elevated/50 p-4">
+          <div className="text-sm font-semibold text-text-primary">Key Highlights</div>
           <div className="mt-3 space-y-2">
             {highlights.length ? (
               highlights.map((h, i) => (
                 <div
                   key={`${h}_${i}`}
-                  className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200"
+                  className="rounded-DEFAULT border border-divider bg-surface px-3 py-2 text-sm text-text-primary"
                 >
                   {h}
                 </div>
               ))
             ) : (
-              <div className="text-sm text-slate-500">No highlights yet.</div>
+              <div className="text-sm text-text-muted">No highlights yet.</div>
             )}
           </div>
         </div>

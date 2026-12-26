@@ -1,38 +1,42 @@
 node_modules/
-dist/
-
-# Environment files and secrets
 .env
 .env.*
-!.env.example
+server/.env
+dist/
 
-# Logs and local build output
 *.log
-build_output*.txt
 
-# Databases and sidecar files
+server/forensiai.db
+server/forensiai.db-shm
+server/forensiai.db-wal
+server/forensiai.db*
+
+# ML datasets and generated artifacts
+ml/data/
+ml/models/
+ml/artifacts/
+.venv/
+
+
+# Temporary and backup files
+*.bak
+*.bak_*
+scratch/
+build_output*.txt
+server/scratch_*.js
+
+# Uploaded and generated data
+server/uploads/
+server/archive/
+server/reports_storage/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Database files
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
-
-# Uploaded datasets and generated files
-server/uploads/
-server/archive/
-
-# ML datasets, trained models, and artifacts
-ml/data/
-ml/models/
-ml/artifacts/
-
-# Scratch files and Python cache/environments
-scratch/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
-server/scratch_*.js
-
-server/test/test_upload_sample.csv

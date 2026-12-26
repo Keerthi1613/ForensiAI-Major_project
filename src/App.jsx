@@ -1,6 +1,9 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import WelcomePage from "./pages/WelcomePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import IncidentsPage from "./pages/IncidentsPage.jsx";
 import TimelinePage from "./pages/TimelinePage.jsx";
@@ -15,11 +18,21 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route element={<MainLayout />}>
-          <Route index element={<DashboardPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<WelcomePage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/investigation" element={<AIInvestigationPage />} />
+          <Route path="/incident-investigation" element={<Navigate to="/investigation" replace />} />
+          <Route path="/neural-investigation" element={<Navigate to="/investigation" replace />} />
           <Route path="/chatbot" element={<ChatbotPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/ingest" element={<IngestPage />} />

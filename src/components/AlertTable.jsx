@@ -4,15 +4,15 @@ import { getRiskBadgeClass, getRiskDotClass } from "../utils/riskUtils.js";
 
 export default function AlertTable({ rows, onRowClick, selectedId }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-white/10 bg-card/40 shadow-soft">
+    <div className="overflow-x-auto rounded-md border border-divider bg-surface shadow-tactical">
       <table className="min-w-full text-sm">
-        <thead className="bg-white/5">
+        <thead className="bg-elevated">
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-slate-300">Timestamp</th>
-            <th className="px-4 py-3 text-left font-semibold text-slate-300">User</th>
-            <th className="px-4 py-3 text-left font-semibold text-slate-300">IP Address</th>
-            <th className="px-4 py-3 text-left font-semibold text-slate-300">Action</th>
-            <th className="px-4 py-3 text-left font-semibold text-slate-300">Risk Level</th>
+            <th className="px-4 py-3 text-left font-semibold text-text-secondary">Timestamp</th>
+            <th className="px-4 py-3 text-left font-semibold text-text-secondary">User</th>
+            <th className="px-4 py-3 text-left font-semibold text-text-secondary">IP Address</th>
+            <th className="px-4 py-3 text-left font-semibold text-text-secondary">Action</th>
+            <th className="px-4 py-3 text-left font-semibold text-text-secondary">Risk Level</th>
           </tr>
         </thead>
         <tbody>
@@ -25,17 +25,17 @@ export default function AlertTable({ rows, onRowClick, selectedId }) {
                   onClick={() => onRowClick?.(row)}
                   role={onRowClick ? "button" : undefined}
                   className={[
-                    "border-t border-white/5",
-                    onRowClick ? "hover:bg-white/5 cursor-pointer" : "",
+                    "border-t border-divider/70 transition-colors",
+                    onRowClick ? "hover:bg-elevated cursor-pointer" : "",
                     isSelected ? "bg-primary/10" : ""
                   ].join(" ")}
                 >
-                  <td className="px-4 py-3 text-slate-200 whitespace-nowrap">
+                  <td className="px-4 py-3 text-text-primary whitespace-nowrap">
                     {formatTimestamp(row.timestamp)}
                   </td>
-                  <td className="px-4 py-3 text-slate-200 whitespace-nowrap">{row.user}</td>
-                  <td className="px-4 py-3 text-slate-200 whitespace-nowrap">{row.sourceIp}</td>
-                  <td className="px-4 py-3 text-slate-200">{row.action}</td>
+                  <td className="px-4 py-3 text-text-primary whitespace-nowrap">{row.user}</td>
+                  <td className="px-4 py-3 text-text-primary whitespace-nowrap">{row.sourceIp}</td>
+                  <td className="px-4 py-3 text-text-secondary">{row.action}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className={getRiskBadgeClass(row.riskLevel)}>
                       <span className={`inline-block h-1.5 w-1.5 rounded-full ${getRiskDotClass(row.riskLevel)} mr-2`} />
@@ -47,7 +47,7 @@ export default function AlertTable({ rows, onRowClick, selectedId }) {
             })
           ) : (
             <tr>
-              <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+              <td colSpan={5} className="px-4 py-10 text-center text-text-muted">
                 No matching incidents.
               </td>
             </tr>

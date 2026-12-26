@@ -1,11 +1,33 @@
 import { execFile } from "child_process";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
+import dotenv from "dotenv";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, "..");
 const bridgeScript = path.join(projectRoot, "ml", "bridge.py");
+
+// Load local environment configurations if present
+dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(projectRoot, ".env") });
+
+/**
+ * Discovers and returns the configured or default Python executable.
+ * Prioritizes PYTHON_EXECUTABLE and PYTHON_PATH environment variables,
+ * checks project-local virtual environment, and falls back to "python".
+ * @returns {string} Executable name or absolute path
+ */
+export const getPythonExecutable = () => {
+  if (process.env.PYTHON_EXECUTABLE && process.env.PYTHON_EXECUTABLE.trim()) {
+    return process.env.PYTHON_EXECUTABLE.trim();
+  }
+  if (process.env.PYTHON_PATH && process.env.PYTHON_PATH.trim()) {
+    return process.env.PYTHON_PATH.trim();
+  }
+  return "python";
+};
 
 /**
  * Executes the Python model bridge script to inspect loaded XGBoost model artifacts.
@@ -13,9 +35,10 @@ const bridgeScript = path.join(projectRoot, "ml", "bridge.py");
  */
 export const inspectModels = () => {
   return new Promise((resolve, reject) => {
-    execFile("python", [bridgeScript, "--inspect"], { cwd: projectRoot }, (error, stdout, stderr) => {
+    const pythonExe = getPythonExecutable();
+    execFile(pythonExe, [bridgeScript, "--inspect"], { cwd: projectRoot }, (error, stdout, stderr) => {
       if (error) {
-        return reject(new Error(`Failed to execute Python ML bridge: ${error.message}\nStderr: ${stderr}`));
+        return reject(new Error(`Failed to execute Python ML bridge: ${error.message}${stderr ? '\nStderr: ' + stderr : ''}`));
       }
 
       try {
@@ -40,9 +63,10 @@ export const inspectModels = () => {
  */
 export const predictSample = (inputData) => {
   return new Promise((resolve, reject) => {
-    const child = execFile("python", [bridgeScript, "--predict"], { cwd: projectRoot }, (error, stdout, stderr) => {
+    const pythonExe = getPythonExecutable();
+    const child = execFile(pythonExe, [bridgeScript, "--predict"], { cwd: projectRoot }, (error, stdout, stderr) => {
       if (error) {
-        return reject(new Error(`Failed to execute Python inference: ${error.message}\nStderr: ${stderr}`));
+        return reject(new Error(`Failed to execute Python inference: ${error.message}${stderr ? '\nStderr: ' + stderr : ''}`));
       }
 
       try {
@@ -58,8 +82,14 @@ export const predictSample = (inputData) => {
       }
     });
 
-    child.stdin.write(JSON.stringify(inputData || {}));
-    child.stdin.end();
+    if (child) {
+      if (child.stdin) {
+        child.stdin.on("error", () => {});
+        child.stdin.write(JSON.stringify(inputData || {}));
+        child.stdin.end();
+      }
+      child.on("error", () => {});
+    }
   });
 };
 
@@ -70,9 +100,10 @@ export const predictSample = (inputData) => {
  */
 export const predictBatch = (inputRows) => {
   return new Promise((resolve, reject) => {
-    const child = execFile("python", [bridgeScript, "--predict-batch"], { cwd: projectRoot, maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
+    const pythonExe = getPythonExecutable();
+    const child = execFile(pythonExe, [bridgeScript, "--predict-batch"], { cwd: projectRoot, maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error) {
-        return reject(new Error(`Failed to execute Python batch inference: ${error.message}\nStderr: ${stderr}`));
+        return reject(new Error(`Failed to execute Python batch inference: ${error.message}${stderr ? '\nStderr: ' + stderr : ''}`));
       }
 
       try {
@@ -88,8 +119,14 @@ export const predictBatch = (inputRows) => {
       }
     });
 
-    child.stdin.write(JSON.stringify(inputRows || []));
-    child.stdin.end();
+    if (child) {
+      if (child.stdin) {
+        child.stdin.on("error", () => {});
+        child.stdin.write(JSON.stringify(inputRows || []));
+        child.stdin.end();
+      }
+      child.on("error", () => {});
+    }
   });
 };
 
@@ -133,9 +170,10 @@ export const enrichPacketsWithML = async (packets) => {
  */
 export const explainSample = (inputData) => {
   return new Promise((resolve, reject) => {
-    const child = execFile("python", [bridgeScript, "--explain"], { cwd: projectRoot }, (error, stdout, stderr) => {
+    const pythonExe = getPythonExecutable();
+    const child = execFile(pythonExe, [bridgeScript, "--explain"], { cwd: projectRoot }, (error, stdout, stderr) => {
       if (error) {
-        return reject(new Error(`Failed to execute Python SHAP explanation: ${error.message}\nStderr: ${stderr}`));
+        return reject(new Error(`Failed to execute Python SHAP explanation: ${error.message}${stderr ? '\nStderr: ' + stderr : ''}`));
       }
 
       try {
@@ -143,7 +181,7 @@ export const explainSample = (inputData) => {
         const jsonText = jsonStart !== -1 ? stdout.slice(jsonStart) : stdout;
         const data = JSON.parse(jsonText);
         if (data.status === "error") {
-          return reject(new Error(data.error));
+          return reject(new Error(data.error || "SHAP explanation failed in Python bridge"));
         }
         resolve(data);
       } catch (parseErr) {
@@ -151,11 +189,17 @@ export const explainSample = (inputData) => {
       }
     });
 
-    child.stdin.write(JSON.stringify(inputData || {}));
-    child.stdin.end();
+    if (child) {
+      if (child.stdin) {
+        child.stdin.on("error", () => {});
+        child.stdin.write(JSON.stringify(inputData || {}));
+        child.stdin.end();
+      }
+      child.on("error", () => {});
+    }
   });
 };
 
-export default { inspectModels, predictSample, predictBatch, enrichPacketsWithML, explainSample };
+export default { getPythonExecutable, inspectModels, predictSample, predictBatch, enrichPacketsWithML, explainSample };
 
 

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="ForensiAI Shield Mark">
+  <defs>
+    <linearGradient id="fai-mark-grad" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F08A42"/>
+      <stop offset="100%" stop-color="#C65E20"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4L10 12.5V29.5C10 43.8 19.6 55.6 32 60C44.4 55.6 54 43.8 54 29.5V12.5L32 4Z" fill="#181818" stroke="url(#fai-mark-grad)" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M32 9.5L15 16.2V29.2C15 40.5 22.3 50.1 32 54.1C41.7 50.1 49 40.5 49 29.2V16.2L32 9.5Z" stroke="#F08A42" stroke-opacity="0.28" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M21 23H26M38 23H43M21 36L25 32M32 18V22" stroke="#D66A24" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="20" cy="23" r="2" fill="#F08A42"/>
+  <circle cx="44" cy="23" r="2" fill="#F08A42"/>
+  <circle cx="32" cy="17" r="2" fill="#F08A42"/>
+  <circle cx="20" cy="37" r="1.8" fill="#D66A24"/>
+  <circle cx="32" cy="29.5" r="7.5" fill="#101010" stroke="#F5F5F5" stroke-width="2.3"/>
+  <circle cx="32" cy="29.5" r="3" fill="#F08A42"/>
+  <path d="M37.6 35.1L44 41.5" stroke="#F08A42" stroke-width="3" stroke-linecap="round"/>
+</svg>
+

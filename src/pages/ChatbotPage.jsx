@@ -4,7 +4,7 @@ import { chatWithAI } from "../services/api.js";
 
 export default function ChatbotPage() {
   const [messages, setMessages] = useState([
-    { id: 1, role: "assistant", content: "System Online. I am the ForensiAI Neural Analyst. How can I assist with your investigation today?" }
+    { id: 1, role: "assistant", content: "System Online. I am the ForensiAI Incident Analyst. How can I assist with your investigation today?" }
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,9 +25,15 @@ export default function ChatbotPage() {
 
     try {
       const data = await chatWithAI(input);
-      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: data.response }]);
+      setMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: data.response,
+        source: data.source,
+        model: data.model
+      }]);
     } catch (err) {
-      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: "Error: Neural link interrupted. Please check SOC connectivity." }]);
+      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: "Error: Investigation assistant link interrupted. Please check SOC connectivity." }]);
     } finally {
       setLoading(false);
     }
@@ -35,43 +41,56 @@ export default function ChatbotPage() {
 
   return (
     <div className="h-[calc(100vh-140px)] flex flex-col max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">AI Analyst</h1>
-          <p className="text-sm text-slate-500 mt-1">Neural-assisted threat correlation and natural language query.</p>
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">AI Analyst</h1>
+          <p className="text-xs text-text-secondary mt-1">AI-assisted threat correlation powered by Local Ollama Llama 3.2 with rule fallback.</p>
         </div>
-        <div className="flex items-center gap-2 text-[0.7rem] font-bold text-primary uppercase tracking-widest bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/20">
-          <FiZap className="animate-pulse" /> Model Active
+        <div className="flex items-center gap-2 text-xs font-mono font-bold text-primary uppercase tracking-wider bg-primary/10 px-3 py-1.5 rounded-sm border border-primary/20">
+          <FiZap /> Ollama Llama 3.2 (Local)
         </div>
       </div>
 
       {/* Chat Container */}
-      <div className="flex-1 soc-card mb-6 overflow-hidden flex flex-col p-0">
-        <div className="flex-1 overflow-y-auto p-8 space-y-6">
+      <div className="flex-1 soc-card mb-6 overflow-hidden flex flex-col p-0 bg-surface">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {messages.map((msg) => (
             <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`flex gap-4 max-w-[80%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div className={`h-10 w-10 rounded-xl shrink-0 flex items-center justify-center border ${
-                  msg.role === 'assistant' ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-white/5 border-white/10 text-slate-400'
+              <div className={`flex gap-3 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                <div className={`h-9 w-9 rounded-sm shrink-0 flex items-center justify-center border ${
+                  msg.role === 'assistant' ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-elevated border-divider text-text-secondary'
                 }`}>
-                  {msg.role === 'assistant' ? <FiCpu size={20} /> : <FiUser size={20} />}
+                  {msg.role === 'assistant' ? <FiCpu size={18} /> : <FiUser size={18} />}
                 </div>
-                <div className={`p-4 rounded-2xl text-sm leading-relaxed ${
-                  msg.role === 'assistant' ? 'bg-white/5 text-slate-200 rounded-tl-none' : 'bg-primary text-white rounded-tr-none'
+                <div className={`p-4 rounded-lg text-sm leading-relaxed ${
+                  msg.role === 'assistant' 
+                    ? 'bg-elevated border border-divider text-text-primary shadow-xs rounded-tl-none whitespace-pre-line' 
+                    : 'bg-primary text-white rounded-tr-none shadow-xs whitespace-pre-line'
                 }`}>
                   {msg.content}
+                  {msg.source === "ollama" && (
+                    <div className="mt-2.5 pt-2 border-t border-divider/60 text-[0.7rem] text-emerald-600 font-mono flex items-center gap-1.5 font-semibold">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      Local Ollama Model ({msg.model || "llama3.2:1b"})
+                    </div>
+                  )}
+                  {msg.source === "rule_engine" && (
+                    <div className="mt-2.5 pt-2 border-t border-divider/60 text-[0.7rem] text-text-muted font-mono flex items-center gap-1.5">
+                      Deterministic SOC Fallback Playbook
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           ))}
           {loading && (
             <div className="flex justify-start">
-              <div className="flex gap-4 max-w-[80%]">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
-                  <FiCpu size={20} className="animate-spin" />
+              <div className="flex gap-3 max-w-[80%]">
+                <div className="h-9 w-9 rounded-sm bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <FiCpu size={18} className="animate-spin" />
                 </div>
-                <div className="p-4 bg-white/5 text-slate-500 rounded-2xl rounded-tl-none italic text-xs tracking-widest uppercase font-bold">
-                  Analyzing Signals...
+                <div className="p-3 bg-elevated border border-divider text-text-secondary rounded-lg rounded-tl-none italic text-xs font-mono uppercase tracking-wider">
+                  Analyzing Telemetry Buffer...
                 </div>
               </div>
             </div>
@@ -80,21 +99,21 @@ export default function ChatbotPage() {
         </div>
 
         {/* Input Bar */}
-        <form onSubmit={handleSend} className="p-6 bg-white/[0.02] border-t border-white/5">
-          <div className="relative group">
+        <form onSubmit={handleSend} className="p-4 bg-surface border-t border-divider">
+          <div className="relative flex items-center">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Query the AI Analyst (e.g. 'Summarize recent high-risk IP flows')..."
-              className="w-full input-soc pl-6 pr-16 h-14 bg-white/[0.03]"
+              placeholder="Query the AI Analyst (e.g. 'Summarize findings', 'Show high risk events')..."
+              className="w-full bg-elevated/70 border border-divider rounded-sm pl-4 pr-14 py-3 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-primary focus:bg-surface transition-all"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 bg-primary text-white rounded-xl flex items-center justify-center hover:bg-primary/90 transition-all disabled:opacity-30"
+              className="absolute right-2 h-9 w-9 bg-primary text-white rounded-sm flex items-center justify-center hover:bg-primary-hover transition-all disabled:opacity-40"
             >
-              <FiSend size={20} />
+              <FiSend size={16} />
             </button>
           </div>
         </form>

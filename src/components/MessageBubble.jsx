@@ -7,11 +7,11 @@ export default function MessageBubble({ role, content }) {
     <div className={`flex ${isUser ? "justify-end" : "justify-start"} my-2`}>
       <div
         className={[
-          "max-w-[85%] rounded-2xl px-4 py-3 shadow-soft border",
+          "max-w-[85%] rounded-md px-4 py-3 shadow-tactical border",
           "whitespace-pre-wrap text-sm leading-relaxed",
           isUser
-            ? "bg-primary/15 border-primary/30 text-slate-100"
-            : "bg-white/5 border-white/10 text-slate-200"
+            ? "bg-primary/15 border-primary/35 text-text-primary"
+            : "bg-elevated border-divider text-text-primary"
         ].join(" ")}
       >
         {content}

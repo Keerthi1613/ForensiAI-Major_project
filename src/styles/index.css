@@ -4,19 +4,82 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Light Theme — Clean Neutral + Burnt Orange Accent */
+  --color-background: 247 247 247;      /* #F7F7F7 */
+  --color-secondary: 255 255 255;       /* #FFFFFF */
+  --color-surface: 255 255 255;         /* #FFFFFF */
+  --color-elevated: 240 240 240;        /* #F0F0F0 */
+  --color-border: 229 229 229;          /* #E5E5E5 */
+
+  --color-primary: 198 94 32;           /* #C65E20 */
+  --color-primary-hover: 228 119 44;    /* #E4772C */
+
+  --color-text-primary: 25 25 25;       /* #191919 */
+  --color-text-secondary: 102 102 102;  /* #666666 */
+  --color-text-muted: 138 138 138;      /* #8A8A8A */
+
+  --color-success: 22 163 74;           /* #16A34A */
+  --color-warning: 202 138 4;           /* #CA8A04 */
+  --color-danger: 220 38 38;            /* #DC2626 */
+  --color-info: 37 99 235;              /* #2563EB */
+
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-glow: 0 0 0 1px rgba(198, 94, 32, 0.16), 0 12px 32px -12px rgba(198, 94, 32, 0.18);
+
+  --circuit-line: rgba(198, 94, 32, 0.09);
+  --circuit-dot: rgba(198, 94, 32, 0.18);
+  --circuit-glow: rgba(198, 94, 32, 0.08);
+}
+
+.dark {
+  /* Dark Theme — Deep Charcoal + Dark Orange Accent */
+  --color-background: 16 16 16;         /* #101010 */
+  --color-secondary: 24 24 24;          /* #181818 */
+  --color-surface: 32 32 32;            /* #202020 */
+  --color-elevated: 38 38 38;           /* #262626 */
+  --color-border: 51 51 51;             /* #333333 */
+
+  --color-primary: 214 106 36;          /* #D66A24 */
+  --color-primary-hover: 240 138 66;    /* #F08A42 */
+
+  --color-text-primary: 245 245 245;    /* #F5F5F5 */
+  --color-text-secondary: 165 165 165;  /* #A5A5A5 */
+  --color-text-muted: 120 120 120;      /* #787878 */
+
+  --color-success: 34 197 94;           /* #22C55E */
+  --color-warning: 245 158 11;          /* #F59E0B */
+  --color-danger: 239 68 68;            /* #EF4444 */
+  --color-info: 96 165 250;             /* #60A5FA */
+
+  --shadow-card: 0 2px 6px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.25);
+  --shadow-glow: 0 0 0 1px rgba(214, 106, 36, 0.22), 0 18px 48px -18px rgba(214, 106, 36, 0.28);
+
+  --circuit-line: rgba(214, 106, 36, 0.12);
+  --circuit-dot: rgba(240, 138, 66, 0.22);
+  --circuit-glow: rgba(214, 106, 36, 0.14);
+}
+
 @layer base {
+  html,
   body {
     @apply bg-background text-text-primary font-sans antialiased;
     min-height: 100vh;
+    overflow-x: hidden;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-mono font-bold tracking-tight text-text-primary;
   }
 }
 
 @layer components {
-  /* Tactical Card */
+  /* Enterprise SOC Card */
   .soc-card {
     @apply bg-surface border border-divider rounded-DEFAULT shadow-tactical transition-colors duration-200;
   }
@@ -30,87 +93,111 @@
     @apply font-mono text-sm tracking-tight;
   }
 
-  /* Buttons */
+  /* Primary & Secondary Buttons */
   .btn-primary {
-    @apply px-4 py-2 bg-transparent border border-divider text-primary font-mono text-[0.7rem] font-bold uppercase tracking-wider rounded-DEFAULT transition-all duration-200 hover:border-primary active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply px-4 py-2 bg-primary text-white border border-primary font-mono text-[0.7rem] font-bold uppercase tracking-wider rounded-DEFAULT shadow-sm transition-all duration-200 hover:bg-primary-hover hover:border-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-outline {
-    @apply px-4 py-2 bg-transparent border border-divider text-text-secondary font-mono text-[0.7rem] font-bold uppercase tracking-wider rounded-DEFAULT transition-all duration-200 hover:border-text-secondary active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply px-4 py-2 bg-secondary border border-divider text-text-secondary font-mono text-[0.7rem] font-bold uppercase tracking-wider rounded-DEFAULT transition-all duration-200 hover:border-primary/60 hover:text-text-primary hover:bg-elevated active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
-  /* Badges / Pill Tags */
+  /* Badges / Status Indicators */
   .badge {
-    @apply px-2 py-0.5 rounded-sm font-mono text-[0.6rem] font-bold uppercase tracking-[0.12em] border border-transparent;
+    @apply inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-[0.6rem] font-bold uppercase tracking-[0.12em] border border-transparent;
   }
 
-  .badge-success { @apply badge bg-success/10 text-success border-success/20; }
-  .badge-warning { @apply badge bg-warning/10 text-warning border-warning/20; }
-  .badge-danger { @apply badge bg-danger/10 text-danger border-danger/20; }
-  .badge-neutral { @apply badge bg-divider text-text-secondary; }
+  .badge-success {
+    @apply badge bg-success/10 text-success border-success/25;
+  }
 
-  /* Table Styles */
+  .badge-warning {
+    @apply badge bg-warning/10 text-warning border-warning/25;
+  }
+
+  .badge-danger {
+    @apply badge bg-danger/10 text-danger border-danger/25;
+  }
+
+  .badge-info {
+    @apply badge bg-primary/10 text-primary border-primary/25;
+  }
+
+  .badge-neutral {
+    @apply badge bg-elevated text-text-secondary border-divider;
+  }
+
+  /* Enterprise Tables */
   .soc-table {
     @apply w-full text-left border-collapse;
   }
-  
+
   .soc-table th {
-    @apply px-4 py-3 bg-elevated border-b border-divider label-mono;
+    @apply px-4 py-3 bg-elevated border-b border-divider label-mono text-text-secondary whitespace-nowrap;
   }
 
   .soc-table tr {
-    @apply border-b border-divider/50 transition-colors;
+    @apply border-b border-divider/70 transition-colors;
   }
 
-  .soc-table tr:nth-child(even) {
+  .soc-table tbody tr:nth-child(even) {
     @apply bg-surface;
   }
 
-  .soc-table tr:nth-child(odd) {
-    @apply bg-background;
+  .soc-table tbody tr:nth-child(odd) {
+    @apply bg-secondary;
   }
 
   .soc-table td {
     @apply px-4 py-3 text-sm text-text-secondary;
   }
 
-  /* Input Fields - Aggressive Overrides for Visibility */
+  /* Theme-aware Form Inputs */
   .input-soc {
-    background-color: #0A0C0F !important;
-    border: 1px solid #1E2530 !important;
-    border-radius: 4px !important;
-    padding-left: 2.5rem !important;
-    padding-right: 1rem !important;
-    padding-top: 0.5rem !important;
-    padding-bottom: 0.5rem !important;
-    font-size: 0.875rem !important;
-    color: #E8ECF0 !important;
-    outline: none !important;
-    transition: all 0.2s !important;
+    @apply w-full bg-secondary border border-divider rounded-DEFAULT px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-all duration-200;
   }
 
   .input-soc:focus {
-    border-color: #00D4FF !important;
-    box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.2) !important;
+    border-color: rgb(var(--color-primary));
+    box-shadow: 0 0 0 2px rgb(var(--color-primary) / 0.2);
   }
 
-  .input-soc::placeholder {
-    color: #3A4553 !important;
-    opacity: 1 !important;
+  /* Subtle circuit-inspired backdrop (Login & Splash) */
+  .circuit-bg {
+    background-color: rgb(var(--color-background));
+    background-image:
+      radial-gradient(ellipse 60% 50% at 15% 15%, var(--circuit-glow), transparent 70%),
+      radial-gradient(ellipse 50% 45% at 85% 85%, var(--circuit-glow), transparent 70%),
+      linear-gradient(to right, var(--circuit-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--circuit-line) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
   }
 
-  /* Autofill Fix - Extremely Aggressive */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover, 
-  input:-webkit-autofill:focus,
-  input:-webkit-autofill:active {
-    -webkit-text-fill-color: #E8ECF0 !important;
-    -webkit-box-shadow: 0 0 0px 1000px #0A0C0F inset !important;
-    transition: background-color 5000s ease-in-out 0s !important;
+  .auth-panel-glow {
+    box-shadow: var(--shadow-glow);
   }
 }
 
-/* Custom Scrollbar - Minimal */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { @apply bg-background; }
-::-webkit-scrollbar-thumb { @apply bg-divider rounded-full hover:bg-text-muted; }
+/* Theme-aware autofill styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: rgb(var(--color-text-primary)) !important;
+  -webkit-box-shadow: 0 0 0px 1000px rgb(var(--color-secondary)) inset !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-background;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-divider rounded-full hover:bg-text-muted;
+}

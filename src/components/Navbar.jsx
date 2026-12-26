@@ -1,8 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { FiBell, FiMenu, FiSearch, FiX, FiLogOut, FiActivity, FiUser, FiChevronDown } from "react-icons/fi";
+import {
+  FiBell,
+  FiMenu,
+  FiSearch,
+  FiLogOut,
+  FiUser,
+  FiChevronDown,
+} from "react-icons/fi";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getNotifications } from "../services/api.js";
+import { formatTimestamp } from "../utils/formatUtils.js";
+import ForensiAILogo from "./ForensiAILogo.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 export default function Navbar({ onOpenMobileSidebar, sidebarWidth }) {
   const navigate = useNavigate();
@@ -15,7 +25,7 @@ export default function Navbar({ onOpenMobileSidebar, sidebarWidth }) {
   const profileRef = useRef(null);
 
   const hasHighRisk = useMemo(() => {
-    return notifications.some(n => n.riskLevel === "High");
+    return notifications.some((n) => n.riskLevel === "High");
   }, [notifications]);
 
   useEffect(() => {
@@ -34,14 +44,14 @@ export default function Navbar({ onOpenMobileSidebar, sidebarWidth }) {
   };
 
   useEffect(() => {
-    function onKeyDown(e) { 
+    function onKeyDown(e) {
       if (e.key === "Escape") {
         setNotifOpen(false);
         setProfileOpen(false);
       }
     }
-    function onPointerDown(e) { 
-      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false); 
+    function onPointerDown(e) {
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
@@ -58,119 +68,178 @@ export default function Navbar({ onOpenMobileSidebar, sidebarWidth }) {
     if (q) navigate(`/incidents?query=${encodeURIComponent(q)}`);
   };
 
+  const handleLogout = () => {
+    setProfileOpen(false);
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
-    <header 
-      className="fixed top-0 right-0 z-40 bg-background border-b border-divider transition-all duration-300"
+    <header
+      className="fixed top-0 right-0 z-30 bg-secondary/95 backdrop-blur-sm border-b border-divider transition-all duration-300"
       style={{ left: sidebarWidth || 0 }}
     >
-      <div className="h-[52px] px-6 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <button onClick={onOpenMobileSidebar} className="lg:hidden p-2 text-primary hover:text-text-primary transition-colors">
+      <div className="h-[56px] px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* Left: Mobile Menu & Node Status */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            aria-label="Open navigation menu"
+            className="lg:hidden p-2 -ml-1 rounded-DEFAULT text-text-secondary hover:text-primary hover:bg-elevated transition-colors"
+          >
             <FiMenu size={20} />
           </button>
-          
-          <div className="hidden lg:flex items-center">
-             <div className="flex items-center gap-2 text-[0.65rem] font-mono font-bold text-success uppercase tracking-[0.12em]">
-               <span className="h-2 w-2 rounded-full bg-success" />
-               NODE_ACTIVE
-             </div>
+
+          <Link to="/dashboard" className="lg:hidden flex items-center">
+            <ForensiAILogo size="sm" />
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-sm bg-success/10 border border-success/20 text-[0.62rem] font-mono font-bold text-success uppercase tracking-[0.12em]">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            Node Active
           </div>
         </div>
 
-        {/* Global Search */}
-        <form onSubmit={onSubmit} className="hidden md:flex flex-1 max-w-lg mx-6">
+        {/* Center: Global Search */}
+        <form onSubmit={onSubmit} className="hidden md:flex flex-1 max-w-md lg:max-w-lg mx-4">
           <div className="w-full relative group">
-            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-primary transition-colors" size={14} />
+            <FiSearch
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-primary transition-colors pointer-events-none"
+              size={14}
+            />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search forensic buffer..."
-              className="w-full bg-surface border border-divider rounded-sm pl-10 pr-4 py-1.5 text-xs text-text-primary placeholder:text-text-muted outline-none focus:border-primary/40 transition-all"
+              placeholder="Search threat events, IPs, categories..."
+              aria-label="Global threat search"
+              className="w-full bg-elevated/70 border border-divider rounded-DEFAULT pl-9 pr-4 py-1.5 text-xs text-text-primary placeholder:text-text-muted outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>
         </form>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-4">
+        {/* Right: Theme Toggle, Notifications, Profile */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <ThemeToggle compact />
+
           <div className="relative" ref={notifRef}>
             <button
+              type="button"
               onClick={() => {
                 setNotifOpen(!notifOpen);
                 setProfileOpen(false);
               }}
-              className="p-2 text-text-secondary hover:text-text-primary transition-all relative"
+              aria-label="Notifications"
+              title="System feed notifications"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-DEFAULT border border-transparent text-text-secondary hover:text-text-primary hover:bg-elevated hover:border-divider transition-all relative"
             >
-              <FiBell size={18} className={hasHighRisk ? "text-danger" : ""} />
+              <FiBell size={17} className={hasHighRisk ? "text-danger" : ""} />
               {notifications.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 bg-primary rounded-full ring-1 ring-background" />
+                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 bg-primary rounded-full ring-2 ring-secondary" />
               )}
             </button>
 
             {notifOpen && (
-              <div className="absolute top-full right-0 mt-2 w-72 soc-card p-0 overflow-hidden shadow-tactical bg-elevated">
-                <div className="px-4 py-2 border-b border-divider bg-surface">
+              <div className="absolute top-full right-0 mt-2 w-72 sm:w-80 soc-card p-0 overflow-hidden shadow-lg bg-surface border border-divider z-50">
+                <div className="px-4 py-2.5 border-b border-divider bg-elevated/60 flex items-center justify-between">
                   <span className="label-mono text-primary">System Feed</span>
+                  <span className="text-[0.6rem] font-mono text-text-muted uppercase">
+                    {notifications.length} items
+                  </span>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   {notifications.length > 0 ? (
-                    notifications.map(n => (
-                      <div key={n.id} className="p-3 hover:bg-surface transition-colors border-b border-divider last:border-0 cursor-pointer">
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate("/incidents");
+                        }}
+                        className="p-3 hover:bg-elevated transition-colors border-b border-divider last:border-0 cursor-pointer"
+                      >
                         <div className="flex items-start gap-3">
-                          <div className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${n.riskLevel === 'High' ? 'bg-danger' : 'bg-success'}`} />
-                          <div>
-                            <div className="text-[0.7rem] font-medium text-text-primary line-clamp-2">{n.title}</div>
-                            <div className="text-[0.6rem] font-mono text-text-muted mt-1 uppercase tracking-tighter">{n.timestamp}</div>
+                          <div
+                            className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${
+                              n.riskLevel === "High" ? "bg-danger" : "bg-success"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[0.72rem] font-medium text-text-primary line-clamp-2">
+                              {n.title}
+                            </div>
+                            <div className="text-[0.62rem] font-mono text-text-muted mt-1 uppercase tracking-tight">
+                              {formatTimestamp(n.timestamp)}
+                            </div>
                           </div>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="p-6 text-center text-[0.65rem] text-text-muted uppercase tracking-widest font-mono">Buffer clear</div>
+                    <div className="p-6 text-center text-[0.65rem] text-text-muted uppercase tracking-widest font-mono">
+                      Buffer clear
+                    </div>
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-3 pl-4 border-l border-divider relative" ref={profileRef}>
-            <div className="hidden sm:block text-right cursor-pointer" onClick={() => setProfileOpen(!profileOpen)}>
-              <div className="text-xs font-bold text-text-primary">{user?.username}</div>
-              <div className="text-[0.6rem] font-mono font-bold text-text-secondary uppercase tracking-tighter flex items-center justify-end gap-1">
-                {user?.role} <FiChevronDown size={12} />
-              </div>
-            </div>
-            
-            <div 
-              className="h-8 w-8 bg-elevated border border-divider flex items-center justify-center text-primary font-mono text-xs font-bold rounded-sm cursor-pointer hover:border-primary transition-all"
-              onClick={() => setProfileOpen(!profileOpen)}
+          <div className="flex items-center gap-2.5 pl-2.5 sm:pl-3 border-l border-divider relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(!profileOpen);
+                setNotifOpen(false);
+              }}
+              className="flex items-center gap-2.5 rounded-DEFAULT p-1 hover:bg-elevated transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30"
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
             >
-              {user?.username?.[0]?.toUpperCase()}
-            </div>
+              <div className="hidden sm:block text-right">
+                <div className="text-xs font-semibold text-text-primary leading-tight">
+                  {user?.username || "Analyst"}
+                </div>
+                <div className="text-[0.6rem] font-mono font-bold text-text-secondary uppercase tracking-wider flex items-center justify-end gap-0.5">
+                  {user?.role || "Analyst"}
+                  <FiChevronDown size={11} />
+                </div>
+              </div>
+
+              <div className="h-8 w-8 bg-primary/15 border border-primary/35 flex items-center justify-center text-primary font-mono text-xs font-bold rounded-DEFAULT">
+                {(user?.username?.[0] || "A").toUpperCase()}
+              </div>
+            </button>
 
             {profileOpen && (
-              <div className="absolute top-full right-0 mt-2">
-                <div className="bg-elevated border border-divider rounded-sm shadow-tactical overflow-hidden min-w-[180px]">
-                  <div className="px-4 py-3 border-b border-divider bg-surface">
-                    <div className="text-xs font-bold text-text-primary">{user?.username}</div>
-                    <div className="text-[0.6rem] font-mono text-text-muted mt-0.5 uppercase tracking-widest">Active session</div>
+              <div
+                role="menu"
+                className="absolute top-full right-0 mt-2 bg-surface border border-divider rounded-DEFAULT shadow-lg overflow-hidden min-w-[196px] z-50"
+              >
+                <div className="px-4 py-3 border-b border-divider bg-elevated/60">
+                  <div className="text-xs font-bold text-text-primary truncate">
+                    {user?.username || "Analyst"}
                   </div>
-                  <Link 
-                    to="/profile" 
-                    onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 text-[0.7rem] font-mono uppercase font-bold text-text-primary hover:bg-surface transition-all border-b border-divider"
-                  >
-                    <FiUser size={14} /> Profile
-                  </Link>
-                  <button 
-                    onClick={() => {
-                      setProfileOpen(false);
-                      logout();
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-[0.7rem] font-mono uppercase font-bold text-danger hover:bg-danger/5 transition-all"
-                  >
-                    <FiLogOut size={14} /> Log_Out
-                  </button>
+                  <div className="text-[0.6rem] font-mono text-text-muted mt-0.5 uppercase tracking-widest">
+                    Active Session &bull; {user?.role || "Analyst"}
+                  </div>
                 </div>
+                <Link
+                  to="/profile"
+                  role="menuitem"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-[0.72rem] font-mono uppercase font-bold text-text-primary hover:bg-elevated transition-colors border-b border-divider"
+                >
+                  <FiUser size={14} className="text-primary" /> Profile
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-[0.72rem] font-mono uppercase font-bold text-danger hover:bg-danger/10 transition-colors"
+                >
+                  <FiLogOut size={14} /> Sign Out
+                </button>
               </div>
             )}
           </div>

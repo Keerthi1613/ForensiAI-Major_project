@@ -10,7 +10,7 @@ import {
   uploadDataset, getDatasets, deleteDataset, 
   getDatasetProfile, updateDatasetTarget,
   preprocessDataset, getPreprocessingSchema,
-  getLocalArchive, ingestFromArchive 
+  getLocalArchive, ingestFromArchive, getIngestionRuns
 } from "../services/api.js";
 
 export default function IngestPage() {
@@ -50,10 +50,12 @@ export default function IngestPage() {
   const [archive, setArchive] = useState([]);
   const [activeArchiveFile, setActiveArchiveFile] = useState(null);
   const [archiveLoading, setArchiveLoading] = useState(false);
+  const [ingestionRuns, setIngestionRuns] = useState([]);
 
   useEffect(() => {
     fetchDatasets();
     fetchArchive();
+    fetchIngestionRuns();
   }, []);
 
   // When selectedDataset or currentDataset changes, fetch its profile & reset preprocessing
@@ -136,6 +138,15 @@ export default function IngestPage() {
       setArchive(files || []);
     } catch (err) {
       console.error("Failed to fetch archive:", err);
+    }
+  };
+
+  const fetchIngestionRuns = async () => {
+    try {
+      const runs = await getIngestionRuns(20);
+      setIngestionRuns(Array.isArray(runs) ? runs : []);
+    } catch (err) {
+      console.error("Failed to fetch ingestion runs:", err);
     }
   };
 
@@ -225,11 +236,16 @@ export default function IngestPage() {
   const handleArchiveIngest = async (filename) => {
     setArchiveLoading(true);
     setActiveArchiveFile(filename);
-    setStatusMessage(`Streaming ${filename} into SOC buffer...`);
+    setStatusMessage(`Processing ${filename} through ML detection pipeline...`);
     try {
       const res = await ingestFromArchive(filename);
-      setStatusMessage(`Indexed ${res.count} signals into SOC buffer.`);
-      setTimeout(() => setStatusMessage(""), 5000);
+      setStatusMessage(
+        res.status === "duplicate_skipped"
+          ? `Skipped duplicate: ${filename} was already processed (${res.duplicatesSkipped} duplicate rows ignored).`
+          : `Processed ${res.rowsProcessed || 0} rows: ${res.threatsDetected || 0} threats, ${res.benignCount || 0} benign, ${res.incidentsCreated || 0} incidents created.`
+      );
+      fetchIngestionRuns();
+      setTimeout(() => setStatusMessage(""), 8000);
     } catch (err) {
       setStatusMessage("Archive stream sync failed.");
     } finally {
@@ -1338,6 +1354,92 @@ export default function IngestPage() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* PROCESSING & DEDUPLICATION AUDIT TRAIL */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="label-mono flex items-center gap-2">
+            <FiClock className="text-primary" /> Detection Pipeline Processing Runs ({ingestionRuns.length})
+          </div>
+          <button
+            onClick={fetchIngestionRuns}
+            className="font-mono text-[0.65rem] text-primary hover:underline uppercase tracking-widest flex items-center gap-1"
+          >
+            <FiRefreshCw size={10} /> Refresh
+          </button>
+        </div>
+
+        <div className="soc-card overflow-hidden">
+          {ingestionRuns.length > 0 ? (
+            <div className="overflow-x-auto max-h-[320px]">
+              <table className="soc-table text-xs font-mono">
+                <thead>
+                  <tr>
+                    <th>Run ID</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Rows</th>
+                    <th>Threats</th>
+                    <th>Benign</th>
+                    <th>Duplicates Skipped</th>
+                    <th>Incidents</th>
+                    <th className="text-right">Started</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ingestionRuns.map((run) => (
+                    <tr key={run.id}>
+                      <td className="text-text-primary">{run.id}</td>
+                      <td className="truncate max-w-[200px]" title={run.sourceName || run.sourceId}>
+                        {run.sourceName || run.sourceId}
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            run.status === "completed"
+                              ? "badge-success"
+                              : run.status === "duplicate_skipped"
+                              ? "badge-warning"
+                              : run.status === "failed"
+                              ? "badge-danger"
+                              : "badge-info"
+                          }
+                        >
+                          {run.status}
+                        </span>
+                      </td>
+                      <td>{Number(run.rowsProcessed || 0).toLocaleString()}</td>
+                      <td className={run.threatsDetected > 0 ? "text-danger font-bold" : "text-text-muted"}>
+                        {Number(run.threatsDetected || 0).toLocaleString()}
+                      </td>
+                      <td>{Number(run.benignCount || 0).toLocaleString()}</td>
+                      <td className={run.duplicatesSkipped > 0 ? "text-warning font-bold" : "text-text-muted"}>
+                        {Number(run.duplicatesSkipped || 0).toLocaleString()}
+                      </td>
+                      <td className="text-primary font-bold">
+                        {Number(run.incidentsCreated || 0).toLocaleString()}
+                      </td>
+                      <td className="text-right text-text-muted whitespace-nowrap">
+                        {run.startedAt ? new Date(run.startedAt).toLocaleString() : "N/A"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-10 text-center space-y-2">
+              <FiClock size={24} className="mx-auto text-text-muted" />
+              <div className="font-mono text-xs font-bold text-text-primary uppercase tracking-wider">
+                No Processing Runs Recorded Yet
+              </div>
+              <p className="text-[0.7rem] text-text-secondary font-mono">
+                Upload a dataset or ingest from System Archive to begin verifiable ML detection.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>
